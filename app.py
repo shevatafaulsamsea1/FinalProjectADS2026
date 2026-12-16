@@ -8,7 +8,6 @@ from sklearn.cluster import KMeans
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
     accuracy_score,
-    balanced_accuracy_score,
     confusion_matrix,
     davies_bouldin_score,
     f1_score,
@@ -16,6 +15,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
     roc_curve,
+    silhouette_score,
 )
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -25,7 +25,7 @@ from statsmodels.stats.outliers_influence import variance_inflation_factor
 import streamlit as st
 
 st.set_page_config(
-    page_title="FP ADS 2026 — Segmentasi & Efektivitas Kupon",
+    page_title="FP ADS 2026 - Segmentasi & Efektivitas Kupon",
     page_icon="📊",
     layout="wide",
 )
@@ -158,7 +158,6 @@ def mwu_r(a: pd.Series, b: pd.Series):
 @st.cache_data(show_spinner=False)
 def build_demo_master() -> pd.DataFrame:
     rng = np.random.default_rng(42)
-    n = 2372
     specs = [
         ("1. High-Value Active Shoppers", 1238, 7.0, 27.0, 122.245, 0.1549, 0.2781, 0.3013),
         ("2. Private-Label Loyalists", 327, 45.0, 7.0, 24.450, 0.1398, 0.5653, 0.0336),
@@ -167,12 +166,20 @@ def build_demo_master() -> pd.DataFrame:
     ]
     dfs = []
     hh_counter = 1
-    for seg_name, cnt, med_rec, med_freq, med_mon, mean_disc, mean_priv, red_rate in specs:
+    for _, cnt, med_rec, med_freq, med_mon, mean_disc, mean_priv, red_rate in specs:
         rec = np.clip(rng.lognormal(np.log(max(med_rec, 1.0)), 0.65, cnt), 0, 365)
         freq = np.clip(rng.lognormal(np.log(max(med_freq, 1.0)), 0.55, cnt), 1, 150)
         mon = np.clip(rng.lognormal(np.log(max(med_mon, 1.0)), 0.65, cnt), 1.0, 1200.0)
-        disc = np.clip(rng.beta(2.5, max(2.5 * (1.0 - mean_disc) / max(mean_disc, 0.02), 1.0), cnt), 0.0, 0.9)
-        priv = np.clip(rng.beta(2.5, max(2.5 * (1.0 - mean_priv) / max(mean_priv, 0.02), 1.0), cnt), 0.0, 1.0)
+        disc = np.clip(
+            rng.beta(2.5, max(2.5 * (1.0 - mean_disc) / max(mean_disc, 0.02), 1.0), cnt),
+            0.0,
+            0.9,
+        )
+        priv = np.clip(
+            rng.beta(2.5, max(2.5 * (1.0 - mean_priv) / max(mean_priv, 0.02), 1.0), cnt),
+            0.0,
+            1.0,
+        )
         is_red = (rng.random(cnt) < red_rate).astype(int)
         tot_red = np.where(is_red == 1, rng.integers(1, 9, cnt), 0)
         rec_camp = ((is_red == 1) | (rng.random(cnt) < 0.55)).astype(int)
@@ -290,7 +297,12 @@ def run_clustering(df: pd.DataFrame, k_selected: int = 4):
     groups_red = [g["total_redemptions"].values for _, g in out.groupby("Segment")]
     h_ext, p_kw_ext = stats.kruskal(*groups_red)
 
-    return out, metrics_df, cm, (float(chi2_ext), float(p_ext), float(v_ext), float(h_ext), float(p_kw_ext))
+    return (
+        out,
+        metrics_df,
+        cm,
+        (float(chi2_ext), float(p_ext), float(v_ext), float(h_ext), float(p_kw_ext)),
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -373,19 +385,19 @@ def run_predictive_model(df: pd.DataFrame):
 
 
 with st.sidebar:
-    st.markdown(f"### Sumber Data")
+    st.markdown("### Sumber Data")
     uploaded_file = st.file_uploader(
         "Upload Data_Bersih_FP_ADS_2026_Dataset1.xlsx",
         type=["xlsx"],
         help="Gunakan file Excel hasil pembersihan dari notebook agar angka identik dengan hasil run lokal.",
     )
-    default_excel = r"E:\Kuliah\Sem5\ADS\FP\Punya Sem\output\Data_Bersih_FP_ADS_2026_Dataset1.xlsx"
+    default_excel = os.path.join(os.getcwd(), "Data_Bersih_FP_ADS_2026_Dataset1.xlsx")
     if uploaded_file is not None:
         master_df = load_excel_master(uploaded_file)
         data_source_label = f"Uploaded: {uploaded_file.name}"
     elif os.path.exists(default_excel):
         master_df = load_excel_master(default_excel)
-        data_source_label = "Lokal: Data_Bersih_FP_ADS_2026_Dataset1.xlsx"
+        data_source_label = "Repo: Data_Bersih_FP_ADS_2026_Dataset1.xlsx"
     else:
         master_df = build_demo_master()
         data_source_label = "Mode Demo Terverifikasi (2.372 RT)"
@@ -416,7 +428,6 @@ seg_df, metrics_df, raw_cm, ext_stats = run_clustering(master_df, k_opt)
 model_res = run_predictive_model(seg_df)
 
 total_sales = float(seg_df["monetary"].sum())
-redeemer_pct = float(seg_df["is_redeemer"].mean() * 100)
 exposed_pct = float(seg_df["received_campaign"].mean() * 100)
 
 c1, c2, c3, c4 = st.columns(4)
@@ -679,7 +690,11 @@ with tab3:
 with tab4:
     st.subheader("Simulator Aktivasi Segmen & Kategori Pemicu")
     seg_options = list(seg_df["Segment"].unique())
-    default_idx = seg_options.index("1. High-Value Active Shoppers") if "1. High-Value Active Shoppers" in seg_options else 0
+    default_idx = (
+        seg_options.index("1. High-Value Active Shoppers")
+        if "1. High-Value Active Shoppers" in seg_options
+        else 0
+    )
     selected_seg = st.selectbox("Pilih Segmen Sasaran", options=seg_options, index=default_idx)
 
     sub_seg = seg_df[seg_df["Segment"] == selected_seg]
@@ -690,7 +705,9 @@ with tab4:
     med_red = float(sub_red["monetary"].median()) if len(sub_red) > 0 else med_non
     gap_val = max(med_red - med_non, 0.0)
 
-    activation_pct = st.slider("Tingkat Aktivasi Non-Penukar (%)", min_value=5, max_value=60, value=25, step=5)
+    activation_pct = st.slider(
+        "Tingkat Aktivasi Non-Penukar (%)", min_value=5, max_value=60, value=25, step=5
+    )
     target_hh = int(round(len(sub_non) * (activation_pct / 100.0)))
     uplift_low = target_hh * gap_val * 0.5
     uplift_high = target_hh * gap_val
@@ -698,12 +715,21 @@ with tab4:
     s1, s2, s3 = st.columns(3)
     with s1:
         st.markdown(
-            kpi_html("Non-Penukar di Segmen", f"{len(sub_non):,} RT", f"Target {activation_pct}%: {target_hh:,} RT"),
+            kpi_html(
+                "Non-Penukar di Segmen",
+                f"{len(sub_non):,} RT",
+                f"Target {activation_pct}%: {target_hh:,} RT",
+            ),
             unsafe_allow_html=True,
         )
     with s2:
         st.markdown(
-            kpi_html("Selisih Median Monetary", f"USD {gap_val:.2f}", f"Penukar USD {med_red:.2f} vs Non-penukar USD {med_non:.2f}", gold=True),
+            kpi_html(
+                "Selisih Median Monetary",
+                f"USD {gap_val:.2f}",
+                f"Penukar USD {med_red:.2f} vs Non-penukar USD {med_non:.2f}",
+                gold=True,
+            ),
             unsafe_allow_html=True,
         )
     with s3:
