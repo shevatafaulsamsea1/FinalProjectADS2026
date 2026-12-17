@@ -531,7 +531,7 @@ with hero_left:
     <html>
     <head>
     <meta charset="utf-8" />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
       * {{ box-sizing: border-box; margin: 0; padding: 0; }}
       body {{
@@ -543,48 +543,64 @@ with hero_left:
         align-items: center;
         justify-content: center;
         height: 100%;
-        padding: 8px 4px;
+        padding: 10px 4px;
         perspective: 1100px;
       }}
       @keyframes sway {{
-        0%, 100% {{ transform: translateY(0px) rotate(-1.2deg); }}
-        50% {{ transform: translateY(-8px) rotate(1.2deg); }}
+        0%, 100% {{ transform: translateY(0px) rotate(-1deg); }}
+        50% {{ transform: translateY(-7px) rotate(1deg); }}
       }}
       .float-box {{
         animation: sway 4.4s ease-in-out infinite;
         width: 100%;
-        max-width: 390px;
+        max-width: 410px;
       }}
-      .card-3d {{
+      .coupon-3d {{
         width: 100%;
-        height: 226px;
+        height: 215px;
         position: relative;
         transform-style: preserve-3d;
         transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         cursor: pointer;
       }}
-      .card-3d.flipped {{
+      .coupon-3d.flipped {{
         transform: rotateY(180deg) !important;
       }}
       .side {{
         position: absolute;
         inset: 0;
-        border-radius: 16px;
-        padding: 20px 22px;
+        border-radius: 14px;
         backface-visibility: hidden;
         display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        border: 1px solid #D4AF6A;
-        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+        border: 1.5px solid #D4AF6A;
+        box-shadow: 0 20px 38px rgba(0, 0, 0, 0.55);
         overflow: hidden;
       }}
+      /* Lekukan setengah lingkaran (Notch) khas kupon di sisi kiri & kanan */
+      .side::before, .side::after {{
+        content: "";
+        position: absolute;
+        width: 24px;
+        height: 24px;
+        background: #110B0D; /* Samakan dengan warna background app */
+        border: 1.5px solid #D4AF6A;
+        border-radius: 50%;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 4;
+      }}
+      .side::before {{ left: -13px; }}
+      .side::after {{ right: -13px; }}
+
       .front {{
-        background: linear-gradient(135deg, #6E182D 0%, #2C0B13 58%, #4A1120 100%);
+        background: linear-gradient(135deg, #6E182D 0%, #2C0B13 62%, #4A1120 100%);
       }}
       .back {{
         background: linear-gradient(135deg, #240D13 0%, #14080B 100%);
         transform: rotateY(180deg);
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 20px 28px;
       }}
       .shine {{
         position: absolute;
@@ -592,65 +608,111 @@ with hero_left:
         pointer-events: none;
         opacity: 0;
         transition: opacity 0.2s ease;
+        z-index: 3;
       }}
-      .chip {{
-        width: 36px;
-        height: 26px;
-        border-radius: 5px;
-        border: 1px solid #F6E2B3;
-        background: linear-gradient(135deg, rgba(212, 175, 106, 0.45), rgba(212, 175, 106, 0.1));
+
+      /* Bagian utama kupon (kiri) */
+      .c-main {{
+        flex: 1;
+        padding: 18px 16px 18px 26px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        border-right: 2px dashed rgba(212, 175, 106, 0.55);
+        position: relative;
       }}
+      /* Bagian sobekan kupon / Stub (kanan) */
+      .c-stub {{
+        width: 112px;
+        padding: 16px 22px 16px 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(17, 11, 13, 0.32);
+      }}
+
       .badge {{
+        display: inline-block;
+        width: fit-content;
         font-family: 'JetBrains Mono', monospace;
-        font-size: 10px;
+        font-size: 9.5px;
         font-weight: 600;
         color: #F6E2B3;
-        background: rgba(17, 11, 13, 0.72);
+        background: rgba(17, 11, 13, 0.65);
         border: 1px solid rgba(212, 175, 106, 0.65);
-        padding: 3px 9px;
+        padding: 2px 8px;
         border-radius: 999px;
       }}
-      .pan {{
-        font-family: 'JetBrains Mono', monospace;
-        font-size: 15px;
-        letter-spacing: 0.16em;
-        color: #F7F2F3;
-        margin-bottom: 4px;
-      }}
-      .name {{
-        font-size: 15px;
+      .c-name {{
+        font-size: 16px;
         font-weight: 700;
         color: #F6E2B3;
+        line-height: 1.25;
+        margin-top: 6px;
       }}
-      .foot {{
+      .c-sub {{
+        font-size: 10.5px;
+        color: #DFC7CD;
+        margin-top: 2px;
+      }}
+      .stats {{
         display: flex;
         justify-content: space-between;
         border-top: 1px solid rgba(247, 242, 243, 0.16);
-        padding-top: 10px;
+        padding-top: 9px;
       }}
       .cap {{
-        font-size: 9px;
-        letter-spacing: 0.08em;
+        font-size: 8.5px;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
         color: #DFC7CD;
       }}
       .num {{
         font-family: 'JetBrains Mono', monospace;
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 12.5px;
+        font-weight: 700;
         color: #FFFFFF;
       }}
-      .stripe {{
-        height: 34px;
-        margin: 0 -22px;
-        background: #0A0506;
-        border-top: 1px solid #5A1E2C;
-        border-bottom: 1px solid #5A1E2C;
+
+      /* Barcode CSS sederhana */
+      .barcode {{
+        height: 46px;
+        width: 100%;
+        background: repeating-linear-gradient(
+          90deg,
+          #F6E2B3 0px, #F6E2B3 2px,
+          transparent 2px, transparent 4px,
+          #F6E2B3 4px, #F6E2B3 5px,
+          transparent 5px, transparent 8px,
+          #F6E2B3 8px, #F6E2B3 11px,
+          transparent 11px, transparent 13px
+        );
+        border-radius: 2px;
+        opacity: 0.9;
       }}
-      .hint {{
-        margin-top: 12px;
+      .stub-code {{
         font-family: 'JetBrains Mono', monospace;
-        font-size: 10.5px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #F6E2B3;
+        letter-spacing: 0.06em;
+      }}
+      .stub-rate {{
+        text-align: center;
+      }}
+      .stub-rate .big {{
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 19px;
+        font-weight: 700;
+        color: #FFFFFF;
+        line-height: 1;
+      }}
+
+      .hint {{
+        margin-top: 11px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
         color: #C7B4B9;
         text-align: center;
       }}
@@ -658,35 +720,49 @@ with hero_left:
     </head>
     <body>
       <div class="float-box" id="box">
-        <div class="card-3d" id="card" onclick="flip()">
+        <div class="coupon-3d" id="card" onclick="flip()">
+          <!-- SISI DEPAN: KUPON -->
           <div class="side front">
             <div class="shine" id="shine"></div>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div class="chip"></div>
-              <span class="badge" id="bTag">SEGMEN UTAMA KUPON</span>
+            <div class="c-main">
+              <div>
+                <span class="badge" id="bTag">SEGMEN UTAMA KUPON</span>
+                <div class="c-name" id="bName">Nilai Tinggi &amp; Aktif</div>
+                <div class="c-sub">Porsi Portofolio: <strong id="bShareMain" style="color:#F6E2B3;">52.2%</strong></div>
+              </div>
+              <div class="stats">
+                <div><div class="cap">MEDIAN BELANJA</div><div class="num" style="color:#F6E2B3;" id="bMon">$0.00</div></div>
+                <div style="text-align:right;"><div class="cap">RATA KUPON</div><div class="num" id="bCoup">$0.00</div></div>
+              </div>
             </div>
-            <div>
-              <div class="pan" id="bPan">&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; 7010</div>
-              <div class="name" id="bName">Nilai Tinggi &amp; Aktif</div>
-            </div>
-            <div class="foot">
-              <div><div class="cap">MEDIAN BELANJA</div><div class="num" style="color:#F6E2B3;" id="bMon">$0.00</div></div>
-              <div><div class="cap">RATA KUPON</div><div class="num" id="bCoup">$0.00</div></div>
-              <div style="text-align:right;"><div class="cap">PENUKAR</div><div class="num" id="bRed">0.0%</div></div>
+            <div class="c-stub">
+              <div class="stub-rate">
+                <div class="cap">PENUKAR</div>
+                <div class="big" id="bRed">0.0%</div>
+              </div>
+              <div class="barcode"></div>
+              <div class="stub-code" id="bCode">CPN-20</div>
             </div>
           </div>
+
+          <!-- SISI BELAKANG: DETAIL STRATEGI -->
           <div class="side back">
-            <div class="stripe"></div>
-            <div style="display:flex; justify-content:space-between; font-family:'JetBrains Mono', monospace; font-size:11px; color:#F6E2B3;">
-              <span>PORSI: <strong id="bShare">52.2%</strong></span>
-              <span id="bCode">CPN-20</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed #6E2536; padding-bottom:8px;">
+              <span class="badge" id="bCodeBack">CPN-20</span>
+              <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#F6E2B3;">PORSI: <strong id="bShare">52.2%</strong></span>
             </div>
-            <div style="font-size:12.5px; font-weight:600; color:#FFFFFF;" id="bPlan">Kupon Bernilai Tinggi &amp; Kategori Segar</div>
-            <div style="font-size:10.5px; color:#C7B4B9;">Klik kartu untuk membalik ke depan</div>
+            <div>
+              <div class="cap" style="color:#D4AF6A; margin-bottom:4px;">REKOMENDASI STRATEGI KUPON</div>
+              <div style="font-size:14px; font-weight:700; color:#FFFFFF; line-height:1.35;" id="bPlan">Kupon Bernilai Tinggi &amp; Kategori Segar</div>
+            </div>
+            <div style="font-size:10.5px; color:#C7B4B9; display:flex; justify-content:space-between;">
+              <span id="bPan">&bull;&bull;&bull;&bull; 7010</span>
+              <span>Klik untuk balik &#8644;</span>
+            </div>
           </div>
         </div>
       </div>
-      <div class="hint">KLIK KARTU UNTUK BALIK &middot; Arahkan kursor untuk efek 3D</div>
+      <div class="hint">KLIK KUPON UNTUK BALIK &middot; Arahkan kursor untuk efek 3D</div>
     <script>
       const items = {json.dumps(card_items)};
       let cur = 0;
@@ -698,14 +774,16 @@ with hero_left:
       function draw() {{
         const it = items[cur];
         document.getElementById('bTag').textContent = it.badge;
-        document.getElementById('bPan').textContent = it.pan;
         document.getElementById('bName').textContent = it.name;
         document.getElementById('bMon').textContent = it.med_mon;
         document.getElementById('bCoup').textContent = it.avg_coup;
         document.getElementById('bRed').textContent = it.red_pct;
         document.getElementById('bShare').textContent = it.share;
+        document.getElementById('bShareMain').textContent = it.share;
         document.getElementById('bCode').textContent = it.code;
+        document.getElementById('bCodeBack').textContent = it.code;
         document.getElementById('bPlan').textContent = it.plan;
+        document.getElementById('bPan').textContent = it.pan;
       }}
 
       function flip() {{
@@ -727,9 +805,9 @@ with hero_left:
         const r = box.getBoundingClientRect();
         const nx = (e.clientX - r.left) / r.width - 0.5;
         const ny = (e.clientY - r.top) / r.height - 0.5;
-        card.style.transform = `rotateX(${{(-ny * 18).toFixed(1)}}deg) rotateY(${{(nx * 22).toFixed(1)}}deg)`;
+        card.style.transform = `rotateX(${{(-ny * 16).toFixed(1)}}deg) rotateY(${{(nx * 20).toFixed(1)}}deg)`;
         shine.style.opacity = 1;
-        shine.style.background = `radial-gradient(circle at ${{(nx + 0.5)*100}}% ${{(ny + 0.5)*100}}%, rgba(246, 226, 179, 0.25), transparent 60%)`;
+        shine.style.background = `radial-gradient(circle at ${{(nx + 0.5)*100}}% ${{(ny + 0.5)*100}}%, rgba(246, 226, 179, 0.22), transparent 60%)`;
       }});
 
       box.addEventListener('mouseleave', () => {{
@@ -742,7 +820,7 @@ with hero_left:
     </body>
     </html>
     """
-    components.html(card_html, height=280, scrolling=False)
+    components.html(card_html, height=270, scrolling=False)
 
     b_col1, b_col2 = st.columns(2)
     with b_col1:
