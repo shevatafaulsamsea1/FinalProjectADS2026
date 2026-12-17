@@ -14,7 +14,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 st.set_page_config(
-    page_title="Segmentasi Rumah Tangga & Kupon | Maroon Edition",
+    page_title="Household Segmentation & Coupon Intelligence",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -25,7 +25,7 @@ st.set_page_config(
 st.markdown(
     """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap');
 
 :root {
     --primary-color: #D4AF6A !important;
@@ -275,10 +275,10 @@ PALETTE = {
 }
 
 SHORT_LABELS = {
-    "high_value": "Nilai Tinggi",
-    "private_loyal": "Private Label",
-    "discount_hunter": "Pemburu Diskon",
-    "dormant": "Pasif / Dormant",
+    "high_value": "High-Value",
+    "private_loyal": "Private-Label",
+    "discount_hunter": "Discount Hunters",
+    "dormant": "Dormant",
 }
 
 DATA_CANDIDATES = [
@@ -427,40 +427,40 @@ def train_segmentation(hh_df: pd.DataFrame, _sig: str):
     c_hv = grp.loc[list(rem), "med_mon"].idxmax()
     persona[c_hv] = {
         "key": "high_value",
-        "name": "Nilai Tinggi & Aktif",
-        "badge": "SEGMEN UTAMA KUPON",
-        "coupon_plan": "Kupon Bernilai Tinggi & Kategori Segar",
-        "desc": "Frekuensi tinggi, recency rendah, dan belanja bersih terbesar. Respon penukaran kupon paling kuat sehingga layak menerima kupon kategori pemicu & multipack.",
+        "name": "1. High-Value Active Shoppers",
+        "badge": "CORE COUPON SEGMENT",
+        "coupon_plan": "High-Value & Fresh Category Coupons",
+        "desc": "Frekuensi kunjungan tinggi, recency rendah, dan belanja bersih terbesar. Respons penukaran kupon paling kuat sehingga prioritas utama untuk kupon multipack dan kategori pemicu.",
     }
     rem.remove(c_hv)
 
     c_pr = grp.loc[list(rem), "mean_priv"].idxmax()
     persona[c_pr] = {
         "key": "private_loyal",
-        "name": "Pembeli Private Label",
-        "badge": "LOYAL MEREK TOKO",
-        "coupon_plan": "Kupon Cross-Sell & Bundling Private Brand",
-        "desc": "Pangsa pembelian private brand menonjol. Arahkan kupon produk private label pendamping untuk memperluas keranjang belanja.",
+        "name": "2. Private-Label Loyalists",
+        "badge": "PRIVATE BRAND LOYAL",
+        "coupon_plan": "Private Brand Cross-Sell & Bundle Coupons",
+        "desc": "Pangsa pembelian private label tertinggi. Arahkan kupon cross-sell dan bundling produk merek toko untuk meningkatkan nilai keranjang belanja.",
     }
     rem.remove(c_pr)
 
     c_di = grp.loc[list(rem), "mean_disc"].idxmax()
     persona[c_di] = {
         "key": "discount_hunter",
-        "name": "Pemburu Diskon",
-        "badge": "SENSITIF PROMO",
-        "coupon_plan": "Kupon Bersyarat Belanja Minimum",
-        "desc": "Rasio diskon paling tinggi di portofolio. Gunakan kupon kategori spesifik dengan ambang belanja minimum agar margin tetap terjaga.",
+        "name": "3. Discount Hunters",
+        "badge": "PROMO SENSITIVE",
+        "coupon_plan": "Minimum-Spend Conditional Coupons",
+        "desc": "Rasio diskon paling tinggi di portofolio. Gunakan kupon kategori spesifik bersyarat minimal belanja agar promo tetap terjaga secara margin.",
     }
     rem.remove(c_di)
 
     c_do = list(rem)[0]
     persona[c_do] = {
         "key": "dormant",
-        "name": "Pasif / Dormant",
-        "badge": "PERLU REAKTIVASI",
-        "coupon_plan": "Kupon Pembuka Kunjungan Awal",
-        "desc": "Frekuensi rendah dengan jeda kunjungan lebih panjang. Berikan kupon aktivasi ringan untuk memicu kunjungan ulang.",
+        "name": "4. Low-Engagement / Dormant",
+        "badge": "REACTIVATION TARGET",
+        "coupon_plan": "Entry / Reactivation Visit Coupons",
+        "desc": "Frekuensi belanja rendah dengan jeda kunjungan lebih panjang. Berikan kupon pembuka kunjungan dengan syarat ringan untuk mendorong reaktivasi.",
     }
 
     loads = pd.DataFrame(
@@ -501,7 +501,7 @@ if "sel_seg" not in st.session_state:
     st.session_state.sel_seg = ALL_OPT
 
 # ==============================================================================
-# 3. LAYOUT BARU: KARTU 3D MAROON & GOLD DI KIRI, PANEL RINGKAS DI KANAN
+# 3. KARTU KUPON 3D DI KIRI + RINGKASAN DI KANAN
 # ==============================================================================
 card_items = []
 for i, cid in enumerate(ordered_clusters):
@@ -515,7 +515,7 @@ for i, cid in enumerate(ordered_clusters):
             "avg_coup": f"${sub['total_coupon_disc'].mean():,.2f}",
             "red_pct": f"{sub['is_redeemer'].mean() * 100:.1f}%",
             "share": f"{len(sub) / len(df_seg) * 100:.1f}%",
-            "pan": f"•••• •••• •••• {7010 + i}",
+            "pan": f"•••• {7010 + i}",
             "code": f"CPN-{20 + i * 5}",
         }
     )
@@ -576,13 +576,12 @@ with hero_left:
         box-shadow: 0 20px 38px rgba(0, 0, 0, 0.55);
         overflow: hidden;
       }}
-      /* Lekukan setengah lingkaran (Notch) khas kupon di sisi kiri & kanan */
       .side::before, .side::after {{
         content: "";
         position: absolute;
         width: 24px;
         height: 24px;
-        background: #110B0D; /* Samakan dengan warna background app */
+        background: #110B0D;
         border: 1.5px solid #D4AF6A;
         border-radius: 50%;
         top: 50%;
@@ -610,8 +609,6 @@ with hero_left:
         transition: opacity 0.2s ease;
         z-index: 3;
       }}
-
-      /* Bagian utama kupon (kiri) */
       .c-main {{
         flex: 1;
         padding: 18px 16px 18px 26px;
@@ -619,9 +616,7 @@ with hero_left:
         flex-direction: column;
         justify-content: space-between;
         border-right: 2px dashed rgba(212, 175, 106, 0.55);
-        position: relative;
       }}
-      /* Bagian sobekan kupon / Stub (kanan) */
       .c-stub {{
         width: 112px;
         padding: 16px 22px 16px 12px;
@@ -631,7 +626,6 @@ with hero_left:
         justify-content: space-between;
         background: rgba(17, 11, 13, 0.32);
       }}
-
       .badge {{
         display: inline-block;
         width: fit-content;
@@ -645,7 +639,7 @@ with hero_left:
         border-radius: 999px;
       }}
       .c-name {{
-        font-size: 16px;
+        font-size: 14px;
         font-weight: 700;
         color: #F6E2B3;
         line-height: 1.25;
@@ -674,8 +668,6 @@ with hero_left:
         font-weight: 700;
         color: #FFFFFF;
       }}
-
-      /* Barcode CSS sederhana */
       .barcode {{
         height: 46px;
         width: 100%;
@@ -698,17 +690,14 @@ with hero_left:
         color: #F6E2B3;
         letter-spacing: 0.06em;
       }}
-      .stub-rate {{
-        text-align: center;
-      }}
       .stub-rate .big {{
         font-family: 'JetBrains Mono', monospace;
         font-size: 19px;
         font-weight: 700;
         color: #FFFFFF;
         line-height: 1;
+        text-align: center;
       }}
-
       .hint {{
         margin-top: 11px;
         font-family: 'JetBrains Mono', monospace;
@@ -721,13 +710,12 @@ with hero_left:
     <body>
       <div class="float-box" id="box">
         <div class="coupon-3d" id="card" onclick="flip()">
-          <!-- SISI DEPAN: KUPON -->
           <div class="side front">
             <div class="shine" id="shine"></div>
             <div class="c-main">
               <div>
-                <span class="badge" id="bTag">SEGMEN UTAMA KUPON</span>
-                <div class="c-name" id="bName">Nilai Tinggi &amp; Aktif</div>
+                <span class="badge" id="bTag">CORE COUPON SEGMENT</span>
+                <div class="c-name" id="bName">1. High-Value Active Shoppers</div>
                 <div class="c-sub">Porsi Portofolio: <strong id="bShareMain" style="color:#F6E2B3;">52.2%</strong></div>
               </div>
               <div class="stats">
@@ -737,7 +725,7 @@ with hero_left:
             </div>
             <div class="c-stub">
               <div class="stub-rate">
-                <div class="cap">PENUKAR</div>
+                <div class="cap" style="text-align:center;">PENUKAR</div>
                 <div class="big" id="bRed">0.0%</div>
               </div>
               <div class="barcode"></div>
@@ -745,15 +733,14 @@ with hero_left:
             </div>
           </div>
 
-          <!-- SISI BELAKANG: DETAIL STRATEGI -->
           <div class="side back">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed #6E2536; padding-bottom:8px;">
               <span class="badge" id="bCodeBack">CPN-20</span>
               <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#F6E2B3;">PORSI: <strong id="bShare">52.2%</strong></span>
             </div>
             <div>
-              <div class="cap" style="color:#D4AF6A; margin-bottom:4px;">REKOMENDASI STRATEGI KUPON</div>
-              <div style="font-size:14px; font-weight:700; color:#FFFFFF; line-height:1.35;" id="bPlan">Kupon Bernilai Tinggi &amp; Kategori Segar</div>
+              <div class="cap" style="color:#D4AF6A; margin-bottom:4px;">REKOMENDASI KUPON</div>
+              <div style="font-size:14px; font-weight:700; color:#FFFFFF; line-height:1.35;" id="bPlan">High-Value &amp; Fresh Category Coupons</div>
             </div>
             <div style="font-size:10.5px; color:#C7B4B9; display:flex; justify-content:space-between;">
               <span id="bPan">&bull;&bull;&bull;&bull; 7010</span>
@@ -824,13 +811,13 @@ with hero_left:
 
     b_col1, b_col2 = st.columns(2)
     with b_col1:
-        if st.button("Ganti Persona Kartu", use_container_width=True):
+        if st.button("Ganti Segmen Kupon", use_container_width=True):
             components.html(
                 "<script>window.parent.postMessage({type: 'NEXT_SEG'}, '*');</script>",
                 height=0,
             )
     with b_col2:
-        if st.button("Balik Sisi Kartu", use_container_width=True):
+        if st.button("Balik Sisi Kupon", use_container_width=True):
             components.html(
                 "<script>window.parent.postMessage({type: 'FLIP_SEG'}, '*');</script>",
                 height=0,
@@ -841,8 +828,8 @@ with hero_right:
         f"""
         <div class="maroon-panel">
             <div class="eyebrow">FINAL PROJECT ADS 2026 &middot; MAROON &amp; GOLD EDITION</div>
-            <h2 style="margin:0 0 8px 0; font-size:26px; line-height:1.2; color:#F7F2F3;">
-                Segmentasi Rumah Tangga &amp; <span style="color:#D4AF6A;">Strategi Kupon Ritel</span>
+            <h2 style="margin:0 0 8px 0; font-size:25px; line-height:1.2; color:#F7F2F3;">
+                Segmentasi Rumah Tangga &amp; <span style="color:#D4AF6A;">Efektivitas Kupon</span>
             </h2>
             <p style="margin:0 0 14px 0; font-size:13px; color:#D2C2C6; line-height:1.6;">
                 Analisis perilaku belanja <strong>{len(df_seg):,} rumah tangga</strong> dan <strong>{len(tx_raw):,} baris transaksi bersih</strong>
@@ -959,7 +946,6 @@ if mode_view == "Ringkasan, Klaster & Kupon":
 
     st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
 
-    # Baris Visualisasi 1: Peta Klaster (PC1 vs PC2) + Komposisi Diskon & Kupon
     v1_l, v1_r = st.columns([1.35, 1])
 
     with v1_l:
@@ -1053,7 +1039,6 @@ if mode_view == "Ringkasan, Klaster & Kupon":
 
     st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
 
-    # Baris Visualisasi 2: Kategori Kupon Teratas + Evaluasi K-Means & Varians PCA
     v2_l, v2_r = st.columns([1, 1.35])
 
     with v2_l:
@@ -1128,7 +1113,6 @@ if mode_view == "Ringkasan, Klaster & Kupon":
 
     st.markdown("<div style='height:16px;'></div>", unsafe_allow_html=True)
 
-    # Tabel Ringkasan 4 Segmen & Kupon
     st.markdown('<div class="eyebrow" style="margin-bottom:6px;">MATRIKS PERFORMA &amp; REKOMENDASI KUPON PER SEGMEN</div>', unsafe_allow_html=True)
     t_body = ""
     for cid in ordered_clusters:
