@@ -427,7 +427,7 @@ def train_segmentation(hh_df: pd.DataFrame, _sig: str):
     c_hv = grp.loc[list(rem), "med_mon"].idxmax()
     persona[c_hv] = {
         "key": "high_value",
-        "name": "1. High-Value Active Shoppers",
+        "name": "High-Value Active Shoppers",
         "badge": "CORE COUPON SEGMENT",
         "coupon_plan": "High-Value & Fresh Category Coupons",
         "desc": "Frekuensi kunjungan tinggi, recency rendah, dan belanja bersih terbesar. Respons penukaran kupon paling kuat sehingga prioritas utama untuk kupon multipack dan kategori pemicu.",
@@ -437,7 +437,7 @@ def train_segmentation(hh_df: pd.DataFrame, _sig: str):
     c_pr = grp.loc[list(rem), "mean_priv"].idxmax()
     persona[c_pr] = {
         "key": "private_loyal",
-        "name": "2. Private-Label Loyalists",
+        "name": "Private-Label Loyalists",
         "badge": "PRIVATE BRAND LOYAL",
         "coupon_plan": "Private Brand Cross-Sell & Bundle Coupons",
         "desc": "Pangsa pembelian private label tertinggi. Arahkan kupon cross-sell dan bundling produk merek toko untuk meningkatkan nilai keranjang belanja.",
@@ -447,7 +447,7 @@ def train_segmentation(hh_df: pd.DataFrame, _sig: str):
     c_di = grp.loc[list(rem), "mean_disc"].idxmax()
     persona[c_di] = {
         "key": "discount_hunter",
-        "name": "3. Discount Hunters",
+        "name": "Discount Hunters",
         "badge": "PROMO SENSITIVE",
         "coupon_plan": "Minimum-Spend Conditional Coupons",
         "desc": "Rasio diskon paling tinggi di portofolio. Gunakan kupon kategori spesifik bersyarat minimal belanja agar promo tetap terjaga secara margin.",
@@ -457,7 +457,7 @@ def train_segmentation(hh_df: pd.DataFrame, _sig: str):
     c_do = list(rem)[0]
     persona[c_do] = {
         "key": "dormant",
-        "name": "4. Low-Engagement / Dormant",
+        "name": "Low-Engagement / Dormant",
         "badge": "REACTIVATION TARGET",
         "coupon_plan": "Entry / Reactivation Visit Coupons",
         "desc": "Frekuensi belanja rendah dengan jeda kunjungan lebih panjang. Berikan kupon pembuka kunjungan dengan syarat ringan untuk mendorong reaktivasi.",
@@ -493,12 +493,19 @@ df_seg["Seg_Key"] = df_seg["Cluster"].map(lambda c: persona_map[c]["key"])
 df_seg["Seg_Name"] = df_seg["Cluster"].map(lambda c: persona_map[c]["name"])
 df_seg["Coupon_Plan"] = df_seg["Cluster"].map(lambda c: persona_map[c]["coupon_plan"])
 
-ordered_clusters = sorted(persona_map.keys())
+# Urutkan segmen berdasarkan ukuran / peran utama tanpa bergantung urutan ID klaster mentah
+persona_order_keys = ["high_value", "private_loyal", "discount_hunter", "dormant"]
+key_to_cid = {persona_map[cid]["key"]: cid for cid in persona_map}
+ordered_clusters = [key_to_cid[k] for k in persona_order_keys if k in key_to_cid]
+
 ALL_OPT = "Semua Rumah Tangga"
 seg_choices = [ALL_OPT] + [persona_map[c]["name"] for c in ordered_clusters]
 
-if "sel_seg" not in st.session_state:
+if "sel_seg" not in st.session_state or st.session_state.sel_seg not in seg_choices:
     st.session_state.sel_seg = ALL_OPT
+
+if "card_idx" not in st.session_state:
+    st.session_state.card_idx = 0
 
 # ==============================================================================
 # 3. KARTU KUPON 3D DI KIRI + RINGKASAN DI KANAN
@@ -526,6 +533,17 @@ n_camps_total = int(coup_raw["campaign_id"].nunique()) if (not coup_raw.empty an
 hero_left, hero_right = st.columns([1.05, 1.35], gap="large")
 
 with hero_left:
+    b_col1, b_col2 = st.columns(2)
+    with b_col1:
+        if st.button("Ganti Segmen Kupon", use_container_width=True):
+            st.session_state.card_idx = (st.session_state.card_idx + 1) % len(card_items)
+    with b_col2:
+        if st.button("Sinkron Filter Segmen", use_container_width=True):
+            st.session_state.sel_seg = card_items[st.session_state.card_idx]["name"]
+            st.rerun()
+
+    active_card = card_items[st.session_state.card_idx]
+
     card_html = f"""
     <!DOCTYPE html>
     <html>
@@ -714,78 +732,52 @@ with hero_left:
             <div class="shine" id="shine"></div>
             <div class="c-main">
               <div>
-                <span class="badge" id="bTag">CORE COUPON SEGMENT</span>
-                <div class="c-name" id="bName">1. High-Value Active Shoppers</div>
-                <div class="c-sub">Porsi Portofolio: <strong id="bShareMain" style="color:#F6E2B3;">52.2%</strong></div>
+                <span class="badge">{active_card["badge"]}</span>
+                <div class="c-name">{active_card["name"]}</div>
+                <div class="c-sub">Porsi Portofolio: <strong style="color:#F6E2B3;">{active_card["share"]}</strong></div>
               </div>
               <div class="stats">
-                <div><div class="cap">MEDIAN BELANJA</div><div class="num" style="color:#F6E2B3;" id="bMon">$0.00</div></div>
-                <div style="text-align:right;"><div class="cap">RATA KUPON</div><div class="num" id="bCoup">$0.00</div></div>
+                <div><div class="cap">MEDIAN BELANJA</div><div class="num" style="color:#F6E2B3;">{active_card["med_mon"]}</div></div>
+                <div style="text-align:right;"><div class="cap">RATA KUPON</div><div class="num">{active_card["avg_coup"]}</div></div>
               </div>
             </div>
             <div class="c-stub">
               <div class="stub-rate">
                 <div class="cap" style="text-align:center;">PENUKAR</div>
-                <div class="big" id="bRed">0.0%</div>
+                <div class="big">{active_card["red_pct"]}</div>
               </div>
               <div class="barcode"></div>
-              <div class="stub-code" id="bCode">CPN-20</div>
+              <div class="stub-code">{active_card["code"]}</div>
             </div>
           </div>
 
           <div class="side back">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed #6E2536; padding-bottom:8px;">
-              <span class="badge" id="bCodeBack">CPN-20</span>
-              <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#F6E2B3;">PORSI: <strong id="bShare">52.2%</strong></span>
+              <span class="badge">{active_card["code"]}</span>
+              <span style="font-family:'JetBrains Mono', monospace; font-size:11px; color:#F6E2B3;">PORSI: <strong>{active_card["share"]}</strong></span>
             </div>
             <div>
               <div class="cap" style="color:#D4AF6A; margin-bottom:4px;">REKOMENDASI KUPON</div>
-              <div style="font-size:14px; font-weight:700; color:#FFFFFF; line-height:1.35;" id="bPlan">High-Value &amp; Fresh Category Coupons</div>
+              <div style="font-size:14px; font-weight:700; color:#FFFFFF; line-height:1.35;">{active_card["plan"]}</div>
             </div>
             <div style="font-size:10.5px; color:#C7B4B9; display:flex; justify-content:space-between;">
-              <span id="bPan">&bull;&bull;&bull;&bull; 7010</span>
+              <span>{active_card["pan"]}</span>
               <span>Klik untuk balik &#8644;</span>
             </div>
           </div>
         </div>
       </div>
-      <div class="hint">KLIK KUPON UNTUK BALIK &middot; Arahkan kursor untuk efek 3D</div>
+      <div class="hint">KLIK KUPON UNTUK BALIK &middot; Arahkan kursor untuk efek 3D ({st.session_state.card_idx + 1}/{len(card_items)})</div>
     <script>
-      const items = {json.dumps(card_items)};
-      let cur = 0;
       let flipped = false;
       const card = document.getElementById('card');
       const box = document.getElementById('box');
       const shine = document.getElementById('shine');
 
-      function draw() {{
-        const it = items[cur];
-        document.getElementById('bTag').textContent = it.badge;
-        document.getElementById('bName').textContent = it.name;
-        document.getElementById('bMon').textContent = it.med_mon;
-        document.getElementById('bCoup').textContent = it.avg_coup;
-        document.getElementById('bRed').textContent = it.red_pct;
-        document.getElementById('bShare').textContent = it.share;
-        document.getElementById('bShareMain').textContent = it.share;
-        document.getElementById('bCode').textContent = it.code;
-        document.getElementById('bCodeBack').textContent = it.code;
-        document.getElementById('bPlan').textContent = it.plan;
-        document.getElementById('bPan').textContent = it.pan;
-      }}
-
       function flip() {{
         flipped = !flipped;
         card.classList.toggle('flipped', flipped);
       }}
-
-      window.addEventListener('message', (ev) => {{
-        if (ev.data && ev.data.type === 'NEXT_SEG') {{
-          cur = (cur + 1) % items.length;
-          draw();
-        }} else if (ev.data && ev.data.type === 'FLIP_SEG') {{
-          flip();
-        }}
-      }});
 
       box.addEventListener('mousemove', (e) => {{
         if (flipped) return;
@@ -801,27 +793,11 @@ with hero_left:
         if (!flipped) card.style.transform = 'rotateX(0deg) rotateY(0deg)';
         shine.style.opacity = 0;
       }});
-
-      draw();
     </script>
     </body>
     </html>
     """
     components.html(card_html, height=270, scrolling=False)
-
-    b_col1, b_col2 = st.columns(2)
-    with b_col1:
-        if st.button("Ganti Segmen Kupon", use_container_width=True):
-            components.html(
-                "<script>window.parent.postMessage({type: 'NEXT_SEG'}, '*');</script>",
-                height=0,
-            )
-    with b_col2:
-        if st.button("Balik Sisi Kupon", use_container_width=True):
-            components.html(
-                "<script>window.parent.postMessage({type: 'FLIP_SEG'}, '*');</script>",
-                height=0,
-            )
 
 with hero_right:
     st.markdown(
